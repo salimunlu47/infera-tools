@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="description" content="Olasılık dağılımları hesaplayıcı - Normal, Binomial, Poisson, Geometrik, Chi-Square, t, F, Üstel, Uniform dağılımları için PDF, CDF hesabı ve interaktif grafikler."/>
+<title>Olasılık Dağılımları Hesaplayıcı | Infera Danışmanlık</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet"/>
+<script>
+window.MathJax = {
+  tex: {
+    inlineMath: [['$','$']],
+    displayMath: [['$$','$$']],
+    packages: {'[+]': ['ams']}
+  },
+  options: {
+    skipHtmlTags: ['script','noscript','style','textarea','pre'],
+    processHtmlClass: 'math-process'
+  },
+  startup: { typeset: false }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async id="MathJax-script"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #f7f8fc;
+  --white: #ffffff;
+  --border: #e8eaf2;
+  --border2: #d0d4e8;
+
+  /* Infera brand palette */
+  --purple: #6c2bd9;
+  --purple-d: #4c1a99;
+  --purple-mid: #7c3aed;
+  --purple-l: #ede9fe;
+  --purple-xl: #f5f3ff;
+  --purple-text: #5b21b6;
+
+  --ink: #1a1a2e;
+  --ink2: #3d3d5c;
+  --ink3: #7878a0;
+  --ink4: #b0b0cc;
+
+  --green: #059669;
+  --green-bg: #ecfdf5;
+  --green-border: #a7f3d0;
+  --amber: #d97706;
+  --amber-bg: #fffbeb;
+  --amber-border: #fde68a;
+  --blue: #2563eb;
+  --blue-bg: #eff6ff;
+  --blue-border: #bfdbfe;
+  --red: #dc2626;
+  --red-bg: #fef2f2;
+  --red-border: #fecaca;
+
+  --shadow: 0 1px 3px rgba(108,43,217,.06), 0 4px 16px rgba(108,43,217,.08);
+  --shadow-hover: 0 4px 20px rgba(108,43,217,.18);
+  --r: 12px;
+  --r-sm: 8px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 15px; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  line-height: 1.6;
+}
+
+/* ── PAGE HEADER ── */
+.page-header {
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+  padding: 24px 28px 0;
+}
+.header-top {
+  display: flex; align-items: flex-start; gap: 16px; margin-bottom: 16px;
+}
+.header-icon {
+  width: 48px; height: 48px;
+  background: var(--purple-l);
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; flex-shrink: 0;
+}
+.header-text h1 {
+  font-size: 22px; font-weight: 800;
+  color: var(--ink); letter-spacing: -.3px; line-height: 1.2;
+}
+.header-text p { font-size: 13px; color: var(--ink3); margin-top: 3px; }
+
+/* Distribution selector tabs */
+.dist-tabs {
+  display: flex; gap: 4px; overflow-x: auto;
+  scrollbar-width: none; padding-bottom: 0;
+}
+.dist-tabs::-webkit-scrollbar { display: none; }
+.dtab {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 10px 16px 12px;
+  border: none; background: transparent;
+  border-bottom: 3px solid transparent;
+  cursor: pointer; transition: all .15s;
+  color: var(--ink3); font-family: 'Plus Jakarta Sans', sans-serif;
+  white-space: nowrap; flex-shrink: 0;
+  border-radius: 8px 8px 0 0;
+}
+.dtab:hover { background: var(--purple-xl); color: var(--purple); }
+.dtab.active {
+  color: var(--purple);
+  border-bottom-color: var(--purple);
+  background: var(--purple-xl);
+  font-weight: 700;
+}
+.dtab .dt-sym {
+  font-size: 18px; margin-bottom: 2px; line-height: 1;
+}
+.dtab .dt-name { font-size: 12px; font-weight: 600; line-height: 1.2; }
+.dtab .dt-notation {
+  font-size: 10px; color: var(--ink4); margin-top: 1px;
+  font-family: 'Fira Code', monospace;
+}
+.dtab.active .dt-notation { color: var(--purple-text); }
+
+/* ── MAIN GRID ── */
+.main-grid {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 20px;
+  padding: 20px 24px 40px;
+  max-width: 1200px;
+}
+@media(max-width: 860px) { .main-grid { grid-template-columns: 1fr; } }
+
+/* ── LEFT COLUMN ── */
+.left-col { display: flex; flex-direction: column; gap: 16px; }
+
+/* Distribution info card */
+.dist-info-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.dist-info-header {
+  background: linear-gradient(135deg, var(--purple), var(--purple-mid));
+  padding: 16px 20px;
+  color: #fff;
+}
+.dist-info-header h2 { font-size: 17px; font-weight: 800; }
+.dist-info-header p { font-size: 12px; opacity: .75; margin-top: 4px; line-height: 1.4; }
+.dist-info-body { padding: 16px 20px; }
+
+/* Properties table */
+.prop-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 10px; }
+.prop-table tr { border-bottom: 1px solid var(--border); }
+.prop-table tr:last-child { border-bottom: none; }
+.prop-table td { padding: 7px 4px; vertical-align: middle; }
+.prop-table td:first-child {
+  color: var(--ink3); font-size: 11px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .5px;
+  width: 90px;
+}
+.prop-table td:last-child { color: var(--ink2); }
+
+/* ── PARAMS CARD ── */
+.params-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 18px 20px;
+  box-shadow: var(--shadow);
+}
+.card-title {
+  font-size: 11px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 1px; color: var(--ink3);
+  margin-bottom: 14px;
+  display: flex; align-items: center; gap: 8px;
+}
+.card-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+.param-group { margin-bottom: 14px; }
+.param-row {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 6px;
+}
+.param-label { font-size: 13px; font-weight: 600; color: var(--ink2); }
+.param-val {
+  font-family: 'Fira Code', monospace; font-size: 13px;
+  color: var(--purple); background: var(--purple-l);
+  padding: 2px 9px; border-radius: 6px; font-weight: 600;
+}
+.param-desc { font-size: 11px; color: var(--ink4); margin-bottom: 5px; }
+
+input[type=range] {
+  width: 100%; -webkit-appearance: none;
+  height: 4px; border-radius: 4px;
+  background: var(--border2); outline: none; cursor: pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 16px; height: 16px;
+  border-radius: 50%; background: var(--purple);
+  cursor: pointer; border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgba(108,43,217,.35);
+}
+.num-input {
+  width: 100%; padding: 8px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-sm);
+  font-family: 'Fira Code', monospace; font-size: 14px;
+  color: var(--ink); background: var(--bg);
+  outline: none; transition: border-color .15s;
+}
+.num-input:focus { border-color: var(--purple); background: var(--white); }
+.select-input {
+  width: 100%; padding: 8px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-sm);
+  font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px;
+  color: var(--ink); background: var(--bg);
+  outline: none; cursor: pointer;
+}
+
+/* ── CALC CARD ── */
+.calc-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 18px 20px;
+  box-shadow: var(--shadow);
+}
+
+/* Mode toggle */
+.mode-toggle {
+  display: flex; background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm); padding: 3px; gap: 3px; margin-bottom: 14px;
+}
+.mode-btn {
+  flex: 1; padding: 7px; border: none; border-radius: 6px;
+  background: transparent; color: var(--ink3);
+  font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: all .15s;
+}
+.mode-btn.active {
+  background: var(--white); color: var(--purple); font-weight: 700;
+  box-shadow: 0 1px 4px rgba(0,0,0,.08);
+}
+
+/* Calc inputs */
+.calc-inputs { margin-bottom: 12px; }
+.calc-row {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 8px; flex-wrap: wrap;
+}
+.calc-label {
+  font-family: 'Fira Code', monospace; font-size: 13px;
+  color: var(--purple-text); font-weight: 600;
+}
+
+/* Result */
+.result-display {
+  background: linear-gradient(135deg, var(--purple-xl), var(--purple-l));
+  border: 1px solid var(--purple-l);
+  border-radius: var(--r-sm);
+  padding: 14px;
+  text-align: center; margin-top: 12px;
+}
+.result-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--ink3); margin-bottom: 4px; }
+.result-value { font-size: 30px; font-weight: 800; color: var(--purple); font-family: 'Fira Code', monospace; letter-spacing: -1px; }
+.result-expr { font-size: 11px; color: var(--ink3); margin-top: 3px; font-family: 'Fira Code', monospace; }
+
+/* Stats row */
+.stats-row {
+  display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-top: 12px;
+}
+.stat-box {
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: var(--r-sm); padding: 8px; text-align: center;
+}
+.stat-box-label { font-size: 10px; color: var(--ink4); text-transform: uppercase; letter-spacing: .5px; }
+.stat-box-val { font-size: 14px; font-weight: 700; color: var(--ink2); font-family: 'Fira Code', monospace; margin-top: 2px; }
+
+/* ── CALC BUTTON ── */
+.calc-btn {
+  width: 100%; padding: 12px;
+  background: var(--purple); color: #fff;
+  border: none; border-radius: var(--r-sm);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 14px; font-weight: 700;
+  cursor: pointer; transition: all .2s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  box-shadow: 0 2px 8px rgba(108,43,217,.3);
+  margin-top: 12px;
+}
+.calc-btn:hover { background: var(--purple-d); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(108,43,217,.4); }
+
+/* ── RIGHT COLUMN ── */
+.right-col { display: flex; flex-direction: column; gap: 16px; }
+
+/* Chart toggle */
+.chart-toggle { display: flex; gap: 8px; }
+.chart-btn {
+  flex: 1; padding: 9px 14px;
+  border: 1.5px solid var(--border); border-radius: var(--r-sm);
+  background: var(--white); color: var(--ink3);
+  font-size: 12px; font-weight: 700;
+  cursor: pointer; transition: all .15s;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+.chart-btn.active { border-color: var(--purple); color: var(--purple); background: var(--purple-xl); }
+
+/* Chart container */
+.chart-wrap {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 20px;
+  box-shadow: var(--shadow);
+  position: relative;
+}
+.chart-box { position: relative; width: 100%; height: 240px; }
+.chart-box canvas { position: absolute; top: 0; left: 0; width: 100% !important; height: 100% !important; }
+
+/* ── USE CASE CARD ── */
+.usecase-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.usecase-header {
+  background: var(--amber-bg);
+  border-bottom: 1px solid var(--amber-border);
+  padding: 12px 18px;
+  display: flex; align-items: center; gap: 10px;
+}
+.usecase-header h3 { font-size: 13px; font-weight: 800; color: var(--amber); }
+.usecase-body { padding: 16px 18px; }
+.usecase-scenario {
+  font-size: 13px; color: var(--ink2); margin-bottom: 12px;
+  line-height: 1.6;
+}
+.usecase-steps { list-style: none; }
+.usecase-steps li {
+  font-size: 13px; color: var(--ink2);
+  padding: 5px 0 5px 22px; position: relative;
+  border-bottom: 1px solid var(--border);
+}
+.usecase-steps li:last-child { border: none; }
+.usecase-steps li::before {
+  content: attr(data-step);
+  position: absolute; left: 0;
+  width: 16px; height: 16px;
+  background: var(--purple-l); color: var(--purple);
+  border-radius: 50%; font-size: 9px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+  top: 7px;
+}
+.usecase-answer {
+  margin-top: 12px; padding: 12px;
+  background: var(--green-bg); border: 1px solid var(--green-border);
+  border-radius: var(--r-sm);
+  font-size: 13px; color: var(--green);
+  display: flex; gap: 8px; align-items: flex-start;
+}
+
+/* ── DISTRIBUTION TABLE ── */
+.table-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.table-card table {
+  width: 100%; border-collapse: collapse;
+  font-size: 12px; font-family: 'Fira Code', monospace;
+}
+.table-card thead th {
+  background: var(--ink); color: #e0e0f0;
+  padding: 8px 14px; text-align: left;
+  font-size: 11px; letter-spacing: .5px;
+}
+.table-card tbody td {
+  padding: 7px 14px; border-bottom: 1px solid var(--border); color: var(--ink2);
+}
+.table-card tbody tr:nth-child(even) td { background: var(--bg); }
+.table-card tbody td:first-child { color: var(--ink); font-weight: 600; }
+.table-card tbody td.pdf-val { color: var(--purple-text); font-weight: 600; }
+.table-card tbody td.cdf-val { color: var(--ink3); }
+.table-scroll { max-height: 200px; overflow-y: auto; }
+
+/* Callout boxes */
+.callout {
+  display: flex; gap: 10px; padding: 12px 14px;
+  border-radius: var(--r-sm); font-size: 13px;
+  margin-bottom: 8px;
+}
+.callout-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+.callout p { margin: 0; color: inherit; line-height: 1.5; }
+.c-blue { background: var(--blue-bg); border: 1px solid var(--blue-border); color: #1d4ed8; }
+.c-amber { background: var(--amber-bg); border: 1px solid var(--amber-border); color: var(--amber); }
+.c-red { background: var(--red-bg); border: 1px solid var(--red-border); color: var(--red); }
+.c-green { background: var(--green-bg); border: 1px solid var(--green-border); color: var(--green); }
+
+/* MathJax formula display */
+.math-display {
+  background: var(--purple-xl);
+  border: 1px solid var(--purple-l);
+  border-radius: var(--r-sm);
+  padding: 10px 14px; margin: 8px 0;
+  text-align: center; overflow-x: auto;
+}
+
+.fade-in { animation: fi .25s ease; }
+@keyframes fi { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div class="header-top">
+    <div class="header-icon">📊</div>
+    <div class="header-text">
+      <h1>Olasılık Dağılımları Hesaplayıcı</h1>
+      <p>PDF & CDF hesabı · İnteraktif grafikler · LaTeX formüller · Gerçek hayat örnekleri · 9 dağılım türü</p>
+    </div>
+  </div>
+
+  <!-- Distribution Tabs -->
+  <div class="dist-tabs" id="dist-tabs">
+    <button class="dtab active" data-dist="normal">
+      <span class="dt-sym">〜</span>
+      <span class="dt-name">Normal</span>
+      <span class="dt-notation">N(μ, σ²)</span>
+    </button>
+    <button class="dtab" data-dist="binomial">
+      <span class="dt-sym">⊞</span>
+      <span class="dt-name">Binomial</span>
+      <span class="dt-notation">B(n, p)</span>
+    </button>
+    <button class="dtab" data-dist="poisson">
+      <span class="dt-sym">λ</span>
+      <span class="dt-name">Poisson</span>
+      <span class="dt-notation">Pois(λ)</span>
+    </button>
+    <button class="dtab" data-dist="geometric">
+      <span class="dt-sym">↗</span>
+      <span class="dt-name">Geometric</span>
+      <span class="dt-notation">Geo(p)</span>
+    </button>
+    <button class="dtab" data-dist="chisquare">
+      <span class="dt-sym">χ²</span>
+      <span class="dt-name">Chi-Square</span>
+      <span class="dt-notation">χ²(k)</span>
+    </button>
+    <button class="dtab" data-dist="tdist">
+      <span class="dt-sym">t</span>
+      <span class="dt-name">Student-t</span>
+      <span class="dt-notation">t(ν)</span>
+    </button>
+    <button class="dtab" data-dist="fdist">
+      <span class="dt-sym">F</span>
+      <span class="dt-name">F Distribution</span>
+      <span class="dt-notation">F(d₁, d₂)</span>
+    </button>
+    <button class="dtab" data-dist="exponential">
+      <span class="dt-sym">↘</span>
+      <span class="dt-name">Exponential</span>
+      <span class="dt-notation">Exp(λ)</span>
+    </button>
+    <button class="dtab" data-dist="uniform">
+      <span class="dt-sym">▬</span>
+      <span class="dt-name">Uniform</span>
+      <span class="dt-notation">U(a, b)</span>
+    </button>
+  </div>
+</div>
+
+<div class="main-grid">
+
+  <!-- ── LEFT COL ── -->
+  <div class="left-col">
+
+    <!-- Distribution Info -->
+    <div class="dist-info-card fade-in" id="dist-info-card">
+      <div class="dist-info-header" id="dist-info-header">
+        <h2 id="dist-title">Normal Dağılım</h2>
+        <p id="dist-desc">Doğadaki en yaygın sürekli dağılım. Merkezi limit teoremin temelini oluşturur.</p>
+      </div>
+      <div class="dist-info-body">
+        <table class="prop-table" id="prop-table"></table>
+        <div class="math-display" id="pdf-formula"></div>
+      </div>
+    </div>
+
+    <!-- Parameters -->
+    <div class="params-card">
+      <div class="card-title">⚙️ Parametreler</div>
+      <div id="params-container"></div>
+    </div>
+
+    <!-- Calculator -->
+    <div class="calc-card">
+      <div class="card-title">🎯 Olasılık Hesabı</div>
+      <div class="mode-toggle">
+        <button class="mode-btn active" id="mbtn-pdf" onclick="setCalcMode('pdf')">PDF · f(x)</button>
+        <button class="mode-btn" id="mbtn-cdf" onclick="setCalcMode('cdf')">CDF · F(x)</button>
+      </div>
+      <div id="calc-inputs-area"></div>
+      <button class="calc-btn" onclick="doCalc()">▶ Hesapla</button>
+      <div class="result-display" id="result-display" style="display:none">
+        <div class="result-label" id="result-label">SONUÇ</div>
+        <div class="result-value" id="result-value">—</div>
+        <div class="result-expr" id="result-expr"></div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-box"><div class="stat-box-label">Ortalama</div><div class="stat-box-val" id="stat-mean">—</div></div>
+        <div class="stat-box"><div class="stat-box-label">Varyans</div><div class="stat-box-val" id="stat-var">—</div></div>
+        <div class="stat-box"><div class="stat-box-label">Std. Sapma</div><div class="stat-box-val" id="stat-std">—</div></div>
+      </div>
+    </div>
+
+  </div><!-- /left-col -->
+
+  <!-- ── RIGHT COL ── -->
+  <div class="right-col">
+
+    <!-- Chart -->
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div class="chart-toggle">
+        <button class="chart-btn active" id="chartbtn-pdf" onclick="setChartMode('pdf')">📈 PDF Grafiği</button>
+        <button class="chart-btn" id="chartbtn-cdf" onclick="setChartMode('cdf')">📉 CDF Grafiği</button>
+      </div>
+      <div class="chart-wrap">
+        <div class="chart-box"><canvas id="myChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Use Case -->
+    <div class="usecase-card fade-in" id="usecase-card">
+      <div class="usecase-header">
+        <span>💼</span>
+        <h3 id="usecase-title">Gerçek Hayat Örneği</h3>
+      </div>
+      <div class="usecase-body">
+        <p class="usecase-scenario" id="usecase-scenario"></p>
+        <ul class="usecase-steps" id="usecase-steps"></ul>
+        <div class="usecase-answer" id="usecase-answer"></div>
+      </div>
+    </div>
+
+    <!-- Distribution Table -->
+    <div class="table-card">
+      <div style="padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;">
+        <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--ink3);">📋 Dağılım Tablosu</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th id="tbl-xhead">x</th><th>PDF f(x)</th><th>CDF F(x)</th></tr></thead>
+          <tbody id="dist-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /right-col -->
+</div>
+
+<script>
+// ─── Math Helpers ─────────────────────────────────────────────
+const PI = Math.PI;
+function erf(x) {
+  const t=1/(1+0.3275911*Math.abs(x));
+  const p=t*(0.254829592+t*(-0.284496736+t*(1.421413741+t*(-1.453152027+t*1.061405429))));
+  const v=1-p*Math.exp(-x*x); return x<0?-v:v;
+}
+function normalPDF(x,mu,sig){return Math.exp(-0.5*((x-mu)/sig)**2)/(sig*Math.sqrt(2*PI));}
+function normalCDF(x,mu,sig){return 0.5*(1+erf((x-mu)/(sig*Math.sqrt(2))));}
+function lgamma(z){
+  const c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];
+  let x=z,y=z,tmp=x+5.5;tmp-=(x+0.5)*Math.log(tmp);let s=1.000000000190015;
+  for(let j=0;j<6;j++)s+=c[j]/++y; return -tmp+Math.log(2.5066282746310005*s/x);
+}
+function lbeta(a,b){return lgamma(a)+lgamma(b)-lgamma(a+b);}
+function fact(n){if(n<=1)return 1;let r=1;for(let i=2;i<=n;i++)r*=i;return r;}
+function choose(n,k){if(k<0||k>n)return 0;if(k===0||k===n)return 1;let r=1;for(let i=0;i<k;i++)r=r*(n-i)/(i+1);return r;}
+function bcf(x,a,b){
+  let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;
+  if(Math.abs(d)<1e-30)d=1e-30;d=1/d;let h=d;
+  for(let m=1;m<=200;m++){let m2=2*m,aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;h*=d*c;aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;let del=d*c;h*=del;if(Math.abs(del-1)<3e-7)break;}return h;
+}
+function ibeta(x,a,b){
+  if(x<=0)return 0;if(x>=1)return 1;
+  let bt=Math.exp(a*Math.log(x)+b*Math.log(1-x)-lbeta(a,b));
+  return x<(a+1)/(a+b+2)?bt*bcf(x,a,b)/a:1-bt*bcf(1-x,b,a)/b;
+}
+function gammaCDF(x,a){return x<=0?0:ibeta(x/(x+a),a/2<1?a/2:a/2,a/2>1?0.5:0.5)?ibeta(x/(x+a),a/2,0.5):0;}
+// Regularized incomplete gamma via series
+function gammainc(x,a){
+  if(x<=0)return 0;
+  if(x<a+1){let ap=a,del=1/a,sum=del;for(let i=0;i<200;i++){ap++;del*=x/ap;sum+=del;if(Math.abs(del)<Math.abs(sum)*1e-10)break;}return sum*Math.exp(-x+a*Math.log(x)-lgamma(a));}
+  else{let b=x+1-a,c=1e30,d=1/b,h=d,an;for(let i=1;i<=200;i++){an=-i*(i-a);b+=2;d=an*d+b;if(Math.abs(d)<1e-30)d=1e-30;c=b+an/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<1e-10)break;}return 1-Math.exp(-x+a*Math.log(x)-lgamma(a))*h;}
+}
+function chiPDF(x,k){if(x<=0)return 0;return Math.exp((k/2-1)*Math.log(x)-x/2-lgamma(k/2)-(k/2)*Math.log(2));}
+function chiCDF(x,k){return x<=0?0:gammainc(x/2,k/2);}
+function tPDF(x,nu){return Math.exp(lgamma((nu+1)/2)-lgamma(nu/2)-0.5*Math.log(nu*PI)-(nu+1)/2*Math.log(1+x*x/nu));}
+function tCDF(x,nu){const v=ibeta(nu/(nu+x*x),nu/2,0.5);return x>=0?1-v/2:v/2;}
+function fPDF(x,d1,d2){if(x<=0)return 0;return Math.exp(d1/2*Math.log(d1/d2)+lgamma((d1+d2)/2)-lgamma(d1/2)-lgamma(d2/2)+(d1/2-1)*Math.log(x)-(d1+d2)/2*Math.log(1+d1*x/d2));}
+function fCDF(x,d1,d2){return x<=0?0:ibeta(d1*x/(d1*x+d2),d1/2,d2/2);}
+function expPDF(x,lam){return x<0?0:lam*Math.exp(-lam*x);}
+function expCDF(x,lam){return x<0?0:1-Math.exp(-lam*x);}
+function unifPDF(x,a,b){return (x<a||x>b)?0:1/(b-a);}
+function unifCDF(x,a,b){if(x<a)return 0;if(x>b)return 1;return (x-a)/(b-a);}
+function poisPDF(x,l){if(x<0||!Number.isInteger(x))return 0;return Math.exp(-l)*Math.pow(l,x)/fact(x);}
+function poisCDF(x,l){let s=0;for(let k=0;k<=Math.floor(x);k++)s+=poisPDF(k,l);return s;}
+function binomPDF(x,n,p){if(x<0||x>n||!Number.isInteger(x))return 0;return choose(n,x)*Math.pow(p,x)*Math.pow(1-p,n-x);}
+function binomCDF(x,n,p){let s=0;for(let k=0;k<=Math.floor(x);k++)s+=binomPDF(k,n,p);return s;}
+function geoPDF(x,p){if(x<1||!Number.isInteger(x))return 0;return p*Math.pow(1-p,x-1);}
+function geoCDF(x,p){if(x<1)return 0;return 1-Math.pow(1-p,Math.floor(x));}
+
+// ─── Distribution Definitions ─────────────────────────────────
+const DISTS = {
+  normal: {
+    name:'Normal Distribution', notation:'N(μ, σ²)',
+    color:'#6c2bd9',
+    desc:'Doğada en sık karşılaşılan sürekli dağılım. Merkezi Limit Teoremi\'nin temelini oluşturur ve istatistiksel çıkarımın omurgasıdır.',
+    pdfLatex:'$$f(x) = \\frac{1}{\\sigma\\sqrt{2\\pi}}\\exp\\!\\left(-\\frac{(x-\\mu)^2}{2\\sigma^2}\\right)$$',
+    props:[
+      {k:'Tür',v:'Sürekli'},
+      {k:'Destek',v:'$x \\in (-\\infty, +\\infty)$'},
+      {k:'Ortalama',v:'$\\mu$'},
+      {k:'Medyan',v:'$\\mu$'},
+      {k:'Mod',v:'$\\mu$'},
+      {k:'Varyans',v:'$\\sigma^2$'},
+      {k:'Çarpıklık',v:'$0$'},
+    ],
+    params:[
+      {id:'mu',name:'μ (Ortalama)',desc:'Dağılımın merkezi',min:-5,max:5,step:0.1,def:0},
+      {id:'sigma',name:'σ (Std. Sapma)',desc:'Yayılım genişliği',min:0.1,max:5,step:0.1,def:1},
+    ],
+    continuous:true,
+    xRange:(p)=>[p.mu-4*p.sigma, p.mu+4*p.sigma],
+    pdf:(x,p)=>normalPDF(x,p.mu,p.sigma),
+    cdf:(x,p)=>normalCDF(x,p.mu,p.sigma),
+    mean:(p)=>p.mu, variance:(p)=>p.sigma**2,
+    calcInputs:(p)=>`<div class="calc-row"><span class="calc-label">P( X ≤ x ) &nbsp; x =</span><input class="num-input" id="cx" type="number" step="0.01" value="${p.mu.toFixed(1)}" style="width:90px"></div>`,
+    calcResult:(x,p,mode)=>mode==='pdf'
+      ?{v:normalPDF(x,p.mu,p.sigma),expr:`f(${x}) = ${normalPDF(x,p.mu,p.sigma).toFixed(8)}`}
+      :{v:normalCDF(x,p.mu,p.sigma),expr:`P(X ≤ ${x}) = ${normalCDF(x,p.mu,p.sigma).toFixed(8)}`},
+    usecase:{
+      title:'IQ Skorları — Kaçıncı Yüzdedeyim?',
+      scenario:'IQ testleri N(μ=100, σ=15) dağılımını izler. IQ\'su 130 olan bir kişinin nüfusun kaçta kaçından daha zeki olduğunu bulalım.',
+      steps:['Parametreler: μ = 100, σ = 15, x = 130','Z-skoru hesapla: z = (130 − 100) / 15 = 2.0','CDF hesapla: P(X ≤ 130) = Φ(2.0)'],
+      answer:'✅ P(X ≤ 130) ≈ 0.9772 → IQ 130 olan kişi nüfusun yaklaşık %97.7\'sinden daha yüksek skora sahip.',
+    },
+  },
+  binomial: {
+    name:'Binomial Distribution', notation:'B(n, p)',
+    color:'#7c3aed',
+    desc:'n bağımsız Bernoulli denemesinde k başarı elde etme olasılığını modelleyen ayrık dağılım. Kalite kontrol ve klinik denemelerde yaygın kullanılır.',
+    pdfLatex:'$$P(X=k) = \\binom{n}{k}\\, p^{k}\\,(1-p)^{n-k}$$',
+    props:[
+      {k:'Tür',v:'Ayrık'},
+      {k:'Destek',v:'$k \\in \\{0,1,\\ldots,n\\}$'},
+      {k:'Ortalama',v:'$np$'},
+      {k:'Varyans',v:'$np(1-p)$'},
+      {k:'Mod',v:'$\\lfloor(n+1)p\\rfloor$'},
+      {k:'Çarpıklık',v:'$\\frac{1-2p}{\\sqrt{np(1-p)}}$'},
+    ],
+    params:[
+      {id:'n',name:'n (Deneme Sayısı)',desc:'Bağımsız Bernoulli denemesi sayısı',min:1,max:50,step:1,def:10},
+      {id:'p',name:'p (Başarı Olasılığı)',desc:'Her denemede başarı olasılığı',min:0.01,max:0.99,step:0.01,def:0.5},
+    ],
+    continuous:false,
+    xRange:(p)=>[0,p.n],
+    pdf:(x,p)=>binomPDF(x,p.n,p.p),
+    cdf:(x,p)=>binomCDF(x,p.n,p.p),
+    mean:(p)=>p.n*p.p, variance:(p)=>p.n*p.p*(1-p.p),
+    calcInputs:()=>`<div class="calc-row"><span class="calc-label">P(</span><select class="select-input" id="bmode" style="width:90px"><option value="eq">X = k</option><option value="le">X ≤ k</option><option value="ge">X ≥ k</option></select><span class="calc-label">) k =</span><input class="num-input" id="cx" type="number" step="1" min="0" value="5" style="width:70px"></div>`,
+    calcResult:(x,p,mode)=>{const k=Math.round(x);const m=document.getElementById('bmode')?.value||'eq';let v,e;if(m==='eq'){v=binomPDF(k,p.n,p.p);e=`P(X=${k})`;}else if(m==='le'){v=binomCDF(k,p.n,p.p);e=`P(X≤${k})`;}else{v=1-binomCDF(k-1,p.n,p.p);e=`P(X≥${k})`;}return{v,expr:`${e} = ${v.toFixed(8)}`};},
+    usecase:{
+      title:'İlaç Etkinliği — Klinik Deneme',
+      scenario:'Yeni bir ilaç %60 etkili. 10 hastadan oluşan grupta tam olarak 7\'sinde işe yarama olasılığı nedir?',
+      steps:['Parametreler: n=10, p=0.60, k=7','Binomial formülü: P(X=7) = C(10,7) × 0.60⁷ × 0.40³','C(10,7) = 120, 0.60⁷ ≈ 0.0280, 0.40³ = 0.064'],
+      answer:'✅ P(X=7) = 120 × 0.0280 × 0.064 ≈ 0.2150 → İlacın tam 7 hastada işe yarama ihtimali yaklaşık %21.5',
+    },
+  },
+  poisson: {
+    name:'Poisson Distribution', notation:'Pois(λ)',
+    color:'#059669',
+    desc:'Birim zaman veya alanda belirli bir oranda gerçekleşen olayların sayısını modelleyen ayrık dağılım. Nadir ve bağımsız olaylar için idealdir.',
+    pdfLatex:'$$P(X=k) = \\frac{\\lambda^k e^{-\\lambda}}{k!}$$',
+    props:[
+      {k:'Tür',v:'Ayrık'},
+      {k:'Destek',v:'$k \\in \\{0,1,2,\\ldots\\}$'},
+      {k:'Ortalama',v:'$\\lambda$'},
+      {k:'Varyans',v:'$\\lambda$'},
+      {k:'Mod',v:'$\\lfloor\\lambda\\rfloor$'},
+      {k:'Çarpıklık',v:'$1/\\sqrt{\\lambda}$'},
+    ],
+    params:[
+      {id:'lambda',name:'λ (Oran Parametresi)',desc:'Birim zamandaki ortalama olay sayısı',min:0.1,max:20,step:0.1,def:3},
+    ],
+    continuous:false,
+    xRange:(p)=>[0,Math.max(20,Math.ceil(p.lambda+4*Math.sqrt(p.lambda)))],
+    pdf:(x,p)=>poisPDF(x,p.lambda),
+    cdf:(x,p)=>poisCDF(x,p.lambda),
+    mean:(p)=>p.lambda, variance:(p)=>p.lambda,
+    calcInputs:()=>`<div class="calc-row"><span class="calc-label">P(</span><select class="select-input" id="pmode" style="width:90px"><option value="eq">X = k</option><option value="le">X ≤ k</option><option value="ge">X ≥ k</option></select><span class="calc-label">) k =</span><input class="num-input" id="cx" type="number" step="1" min="0" value="3" style="width:70px"></div>`,
+    calcResult:(x,p,mode)=>{const k=Math.round(x);const m=document.getElementById('pmode')?.value||'eq';let v,e;if(m==='eq'){v=poisPDF(k,p.lambda);e=`P(X=${k})`;}else if(m==='le'){v=poisCDF(k,p.lambda);e=`P(X≤${k})`;}else{v=1-poisCDF(k-1,p.lambda);e=`P(X≥${k})`;}return{v,expr:`${e} = ${v.toFixed(8)}`};},
+    usecase:{
+      title:'Çağrı Merkezi — Kapasite Planlaması',
+      scenario:'Bir çağrı merkezine saatte ortalama λ=5 çağrı geliyor. Bir saatte hiç çağrı gelmeme olasılığı nedir?',
+      steps:['Parametreler: λ = 5, k = 0','P(X=0) = e⁻⁵ × 5⁰ / 0! = e⁻⁵','e⁻⁵ ≈ 0.00674'],
+      answer:'✅ P(X=0) ≈ 0.0067 → Bir saatte hiç çağrı gelmeme ihtimali yaklaşık %0.67 (çok düşük).',
+    },
+  },
+  geometric: {
+    name:'Geometric Distribution', notation:'Geo(p)',
+    color:'#d97706',
+    desc:'İlk başarıya ulaşmak için gereken deneme sayısını modelleyen belleksiz ayrık dağılım. Tek ayrık belleksizlik özelliğine sahip dağılımdır.',
+    pdfLatex:'$$P(X=k) = (1-p)^{k-1} p \\qquad k=1,2,3,\\ldots$$',
+    props:[
+      {k:'Tür',v:'Ayrık'},
+      {k:'Destek',v:'$k \\in \\{1,2,3,\\ldots\\}$'},
+      {k:'Ortalama',v:'$1/p$'},
+      {k:'Varyans',v:'$(1-p)/p^2$'},
+      {k:'Özellik',v:'Belleksizlik'},
+      {k:'Çarpıklık',v:'$(2-p)/\\sqrt{1-p}$'},
+    ],
+    params:[
+      {id:'p',name:'p (Başarı Olasılığı)',desc:'Her denemede başarı olasılığı',min:0.01,max:0.99,step:0.01,def:0.3},
+    ],
+    continuous:false,
+    xRange:()=>[1,30],
+    pdf:(x,p)=>geoPDF(x,p.p),
+    cdf:(x,p)=>geoCDF(x,p.p),
+    mean:(p)=>1/p.p, variance:(p)=>(1-p.p)/p.p**2,
+    calcInputs:()=>`<div class="calc-row"><span class="calc-label">P(</span><select class="select-input" id="gmode" style="width:90px"><option value="eq">X = k</option><option value="le">X ≤ k</option><option value="ge">X ≥ k</option></select><span class="calc-label">) k =</span><input class="num-input" id="cx" type="number" step="1" min="1" value="3" style="width:70px"></div>`,
+    calcResult:(x,p,mode)=>{const k=Math.round(x);const m=document.getElementById('gmode')?.value||'eq';let v,e;if(m==='eq'){v=geoPDF(k,p.p);e=`P(X=${k})`;}else if(m==='le'){v=geoCDF(k,p.p);e=`P(X≤${k})`;}else{v=1-geoCDF(k-1,p.p);e=`P(X≥${k})`;}return{v,expr:`${e} = ${v.toFixed(8)}`};},
+    usecase:{
+      title:'Satış — İlk Müşteriye Kaç Arama?',
+      scenario:'Bir satış temsilcisinin her aramada satış yapma olasılığı %30. İlk satışın tam 4. aramada gerçekleşme olasılığı nedir?',
+      steps:['Parametreler: p=0.30, k=4','P(X=4) = (1-0.30)⁴⁻¹ × 0.30 = 0.70³ × 0.30','0.343 × 0.30 = 0.1029'],
+      answer:'✅ P(X=4) ≈ 0.1029 → İlk satışın tam 4. aramada gerçekleşme olasılığı yaklaşık %10.3',
+    },
+  },
+  chisquare: {
+    name:'Chi-Square Distribution', notation:'χ²(k)',
+    color:'#dc2626',
+    desc:'k bağımsız standart normal değişkenin karelerinin toplamı. Hipotez testlerinde (bağımsızlık, uyum iyiliği) ve güven aralıklarında kullanılır.',
+    pdfLatex:'$$f(x) = \\frac{1}{2^{k/2}\\,\\Gamma(k/2)}\\, x^{k/2-1}\\, e^{-x/2}, \\quad x>0$$',
+    props:[
+      {k:'Tür',v:'Sürekli'},
+      {k:'Destek',v:'$x \\in (0, +\\infty)$'},
+      {k:'Ortalama',v:'$k$'},
+      {k:'Varyans',v:'$2k$'},
+      {k:'Mod',v:'$\\max(k-2, 0)$'},
+      {k:'Çarpıklık',v:'$\\sqrt{8/k}$'},
+    ],
+    params:[
+      {id:'k',name:'k (Serbestlik Derecesi)',desc:'Bağımsız standart normal değişken sayısı',min:1,max:30,step:1,def:5},
+    ],
+    continuous:true,
+    xRange:(p)=>[0,Math.max(20,p.k*3)],
+    pdf:(x,p)=>chiPDF(x,p.k),
+    cdf:(x,p)=>chiCDF(x,p.k),
+    mean:(p)=>p.k, variance:(p)=>2*p.k,
+    calcInputs:(p)=>`<div class="calc-row"><span class="calc-label">P( X ≤ x ) &nbsp; x =</span><input class="num-input" id="cx" type="number" step="0.1" min="0" value="${p.k}" style="width:90px"></div>`,
+    calcResult:(x,p,mode)=>mode==='pdf'
+      ?{v:chiPDF(x,p.k),expr:`f(${x}) = ${chiPDF(x,p.k).toFixed(8)}`}
+      :{v:chiCDF(x,p.k),expr:`P(X ≤ ${x}) = ${chiCDF(x,p.k).toFixed(8)}`},
+    usecase:{
+      title:'Ürün Kalite Kontrolü — Varyans Testi',
+      scenario:'Bir fabrika makinesi standart sapması σ=2mm olması gereken parçalar üretiyor. 20 parçalık örnekte s²=6.5 mm² elde edildi. Bu varyans normalden anlamlı farklı mı?',
+      steps:['Test istatistiği: χ² = (n-1)s²/σ² = 19×6.5/4 = 30.875','Serbestlik derecesi: k = n-1 = 19','P(χ² ≥ 30.875 | k=19) = ?'],
+      answer:'✅ χ² = 30.875, df=19 için p-value ≈ 0.041 < 0.05 → Varyans istatistiksel olarak anlamlı biçimde yüksek.',
+    },
+  },
+  tdist: {
+    name:'Student\'s t-Distribution', notation:'t(ν)',
+    color:'#0891b2',
+    desc:'Bilinmeyen popülasyon varyansı durumunda küçük örneklerde ortalama çıkarımı için kullanılan sürekli dağılım. ν → ∞ olduğunda standart normale yaklaşır.',
+    pdfLatex:'$$f(x) = \\frac{\\Gamma\\!\\left(\\tfrac{\\nu+1}{2}\\right)}{\\sqrt{\\nu\\pi}\\;\\Gamma\\!\\left(\\tfrac{\\nu}{2}\\right)} \\left(1+\\frac{x^2}{\\nu}\\right)^{\\!-\\frac{\\nu+1}{2}}$$',
+    props:[
+      {k:'Tür',v:'Sürekli'},
+      {k:'Destek',v:'$x \\in (-\\infty, +\\infty)$'},
+      {k:'Ortalama',v:'$0$ (ν > 1)'},
+      {k:'Varyans',v:'$\\nu/(\\nu-2)$ (ν > 2)'},
+      {k:'Çarpıklık',v:'$0$'},
+      {k:'Özellik',v:'Normal\'den kalın kuyruk'},
+    ],
+    params:[
+      {id:'nu',name:'ν (Serbestlik Derecesi)',desc:'Örneklem büyüklüğü eksi 1',min:1,max:100,step:1,def:10},
+    ],
+    continuous:true,
+    xRange:()=>[-5,5],
+    pdf:(x,p)=>tPDF(x,p.nu),
+    cdf:(x,p)=>tCDF(x,p.nu),
+    mean:()=>0, variance:(p)=>p.nu>2?p.nu/(p.nu-2):NaN,
+    calcInputs:()=>`<div class="calc-row"><span class="calc-label">P( X ≤ t ) &nbsp; t =</span><input class="num-input" id="cx" type="number" step="0.01" value="2.0" style="width:90px"></div>`,
+    calcResult:(x,p,mode)=>mode==='pdf'
+      ?{v:tPDF(x,p.nu),expr:`f(${x}) = ${tPDF(x,p.nu).toFixed(8)}`}
+      :{v:tCDF(x,p.nu),expr:`P(T ≤ ${x}) = ${tCDF(x,p.nu).toFixed(8)}`},
+    usecase:{
+      title:'Öğrenci Başarısı — Küçük Örneklem t-Testi',
+      scenario:'10 öğrenciden oluşan örnekte ortalama not 72, std sapma 8. Ortalama not 68\'den farklı mı? (α=0.05, çift taraflı)',
+      steps:['t istatistiği: t = (72-68)/(8/√10) = 4/2.53 ≈ 1.581','Serbestlik derecesi: df = 10-1 = 9','P(|T| ≥ 1.581 | df=9) için t-tablosu veya CDF kullan'],
+      answer:'✅ p-value ≈ 0.148 > 0.05 → H₀ reddedilemez. Ortalama notun 68\'den farklı olduğuna dair yeterli kanıt yok.',
+    },
+  },
+  fdist: {
+    name:'F Distribution', notation:'F(d₁,d₂)',
+    color:'#7c3aed',
+    desc:'İki bağımsız chi-kare değişkeninin oranından türetilen sürekli dağılım. ANOVA ve regresyon analizinde varyans eşitliği testlerinde kullanılır.',
+    pdfLatex:'$$f(x)=\\frac{1}{B\\!\\left(\\tfrac{d_1}{2},\\tfrac{d_2}{2}\\right)}\\left(\\frac{d_1}{d_2}\\right)^{\\!d_1/2} \\frac{x^{d_1/2-1}}{\\left(1+\\tfrac{d_1 x}{d_2}\\right)^{(d_1+d_2)/2}}$$',
+    props:[
+      {k:'Tür',v:'Sürekli'},
+      {k:'Destek',v:'$x \\in (0, +\\infty)$'},
+      {k:'Ortalama',v:'$d_2/(d_2-2)$ ($d_2>2$)'},
+      {k:'Varyans',v:'$\\frac{2d_2^2(d_1+d_2-2)}{d_1(d_2-2)^2(d_2-4)}$'},
+      {k:'Mod',v:'$\\frac{d_1-2}{d_1}\\cdot\\frac{d_2}{d_2+2}$'},
+      {k:'Kullanım',v:'ANOVA, regresyon'},
+    ],
+    params:[
+      {id:'d1',name:'d₁ (Pay Ser. Derecesi)',desc:'Birinci chi-kare değişkeninin df',min:1,max:30,step:1,def:5},
+      {id:'d2',name:'d₂ (Payda Ser. Derecesi)',desc:'İkinci chi-kare değişkeninin df',min:1,max:30,step:1,def:10},
+    ],
+    continuous:true,
+    xRange:()=>[0,5],
+    pdf:(x,p)=>fPDF(x,p.d1,p.d2),
+    cdf:(x,p)=>fCDF(x,p.d1,p.d2),
+    mean:(p)=>p.d2>2?p.d2/(p.d2-2):NaN, variance:(p)=>p.d2>4?2*p.d2**2*(p.d1+p.d2-2)/(p.d1*(p.d2-2)**2*(p.d2-4)):NaN,
+    calcInputs:(p)=>`<div class="calc-row"><span class="calc-label">P( X ≤ x ) &nbsp; x =</span><input class="num-input" id="cx" type="number" step="0.01" min="0" value="2.0" style="width:90px"></div>`,
+    calcResult:(x,p,mode)=>mode==='pdf'
+      ?{v:fPDF(x,p.d1,p.d2),expr:`f(${x}) = ${fPDF(x,p.d1,p.d2).toFixed(8)}`}
+      :{v:fCDF(x,p.d1,p.d2),expr:`P(X ≤ ${x}) = ${fCDF(x,p.d1,p.d2).toFixed(8)}`},
+    usecase:{
+      title:'ANOVA — Üç Grup Varyans Testi',
+      scenario:'Üç farklı öğretim yöntemi karşılaştırılıyor. Toplam n=30, k=3 grup. F istatistiği 4.2 hesaplandı. Yöntemler arasında fark var mı?',
+      steps:['df₁ = k-1 = 2 (gruplar arası)', 'df₂ = n-k = 27 (grup içi)','F(2,27) dağılımında P(X ≥ 4.2) kritik değeri bul'],
+      answer:'✅ F(2,27) için p-value ≈ 0.026 < 0.05 → Öğretim yöntemleri arasında istatistiksel olarak anlamlı fark var.',
+    },
+  },
+  exponential: {
+    name:'Exponential Distribution', notation:'Exp(λ)',
+    color:'#059669',
+    desc:'Poisson sürecinde olaylar arasındaki bekleme süresini modelleyen sürekli dağılım. Tek sürekli belleksizlik özelliğine sahip dağılımdır.',
+    pdfLatex:'$$f(x) = \\lambda\\, e^{-\\lambda x} \\qquad x \\geq 0$$',
+    props:[
+      {k:'Tür',v:'Sürekli'},
+      {k:'Destek',v:'$x \\in [0, +\\infty)$'},
+      {k:'Ortalama',v:'$1/\\lambda$'},
+      {k:'Varyans',v:'$1/\\lambda^2$'},
+      {k:'Medyan',v:'$\\ln(2)/\\lambda$'},
+      {k:'Özellik',v:'Belleksizlik'},
+    ],
+    params:[
+      {id:'lambda',name:'λ (Oran)',desc:'Olayların gerçekleşme hızı',min:0.1,max:5,step:0.1,def:1},
+    ],
+    continuous:true,
+    xRange:(p)=>[0,5/p.lambda],
+    pdf:(x,p)=>expPDF(x,p.lambda),
+    cdf:(x,p)=>expCDF(x,p.lambda),
+    mean:(p)=>1/p.lambda, variance:(p)=>1/p.lambda**2,
+    calcInputs:(p)=>`<div class="calc-row"><span class="calc-label">P( X ≤ t ) &nbsp; t =</span><input class="num-input" id="cx" type="number" step="0.1" min="0" value="${(2/p.lambda).toFixed(1)}" style="width:90px"></div>`,
+    calcResult:(x,p,mode)=>mode==='pdf'
+      ?{v:expPDF(x,p.lambda),expr:`f(${x}) = ${expPDF(x,p.lambda).toFixed(8)}`}
+      :{v:expCDF(x,p.lambda),expr:`P(X ≤ ${x}) = ${expCDF(x,p.lambda).toFixed(8)}`},
+    usecase:{
+      title:'Müşteri Bekleme Süresi — Servis Modeli',
+      scenario:'Bir kafede müşteriler ortalama her 3 dakikada bir geliyor (λ = 1/3). Bir sonraki müşterinin 5 dakika içinde gelmeme olasılığı nedir?',
+      steps:['λ = 1/3 müşteri/dakika','P(X > 5) = 1 - F(5) = e^(-λ×5) = e^(-5/3)','e^(-1.667) ≈ 0.1889'],
+      answer:'✅ P(X > 5) ≈ 0.189 → Bir sonraki müşterinin 5 dakikadan geç gelmesi olasılığı yaklaşık %18.9',
+    },
+  },
+  uniform: {
+    name:'Uniform Distribution', notation:'U(a, b)',
+    color:'#475569',
+    desc:'Tüm değerlere eşit olasılık atayan en basit sürekli dağılım. Simülasyonların ve rastgele sayı üretiminin temelini oluşturur.',
+    pdfLatex:'$$f(x) = \\frac{1}{b-a} \\qquad a \\leq x \\leq b$$',
+    props:[
+      {k:'Tür',v:'Sürekli'},
+      {k:'Destek',v:'$x \\in [a, b]$'},
+      {k:'Ortalama',v:'$(a+b)/2$'},
+      {k:'Varyans',v:'$(b-a)^2/12$'},
+      {k:'Medyan',v:'$(a+b)/2$'},
+      {k:'Entropi',v:'$\\ln(b-a)$'},
+    ],
+    params:[
+      {id:'a',name:'a (Alt Sınır)',desc:'Dağılımın minimum değeri',min:-10,max:9,step:0.5,def:0},
+      {id:'b',name:'b (Üst Sınır)',desc:'Dağılımın maksimum değeri',min:-9,max:10,step:0.5,def:10},
+    ],
+    continuous:true,
+    xRange:(p)=>[p.a-(p.b-p.a)*0.1, p.b+(p.b-p.a)*0.1],
+    pdf:(x,p)=>unifPDF(x,p.a,p.b),
+    cdf:(x,p)=>unifCDF(x,p.a,p.b),
+    mean:(p)=>(p.a+p.b)/2, variance:(p)=>(p.b-p.a)**2/12,
+    calcInputs:(p)=>`<div class="calc-row"><span class="calc-label">P( X ≤ x ) &nbsp; x =</span><input class="num-input" id="cx" type="number" step="0.5" value="${(p.a+p.b)/2}" style="width:90px"></div>`,
+    calcResult:(x,p,mode)=>mode==='pdf'
+      ?{v:unifPDF(x,p.a,p.b),expr:`f(${x}) = ${unifPDF(x,p.a,p.b).toFixed(8)}`}
+      :{v:unifCDF(x,p.a,p.b),expr:`P(X ≤ ${x}) = ${unifCDF(x,p.a,p.b).toFixed(8)}`},
+    usecase:{
+      title:'Yazılım Test Süresi — Süre Tahmini',
+      scenario:'Bir yazılım modülünün test süresi U(10, 30) dakika arasında eşit dağılmış. Test süresinin 20 dakikadan kısa olma olasılığı nedir?',
+      steps:['Parametreler: a=10, b=30, x=20','P(X ≤ 20) = (20-10)/(30-10) = 10/20 = 0.5','Aynı zamanda: ortalama = (10+30)/2 = 20 dakika'],
+      answer:'✅ P(X ≤ 20) = 0.50 → Test süresinin 20 dakikadan kısa olma olasılığı tam %50 (ortalamada).',
+    },
+  },
+};
+
+// ─── State ───────────────────────────────────────────────────
+let currentDist = 'normal';
+let calcMode = 'pdf';
+let chartMode = 'pdf';
+let paramVals = {};
+let myChart = null;
+
+// ─── Init params ─────────────────────────────────────────────
+function initParams(dist) {
+  paramVals = {};
+  DISTS[dist].params.forEach(p => paramVals[p.id] = p.def);
+}
+
+// ─── Get current params ───────────────────────────────────────
+function getParams() {
+  const d = DISTS[currentDist];
+  const vals = {};
+  d.params.forEach(p => {
+    const el = document.getElementById('param_'+p.id);
+    vals[p.id] = el ? parseFloat(el.value) : paramVals[p.id];
+  });
+  return vals;
+}
+
+// ─── Render info card ─────────────────────────────────────────
+function renderInfo() {
+  const d = DISTS[currentDist];
+  document.getElementById('dist-title').textContent = d.name;
+  document.getElementById('dist-desc').textContent = d.desc;
+
+  // Clear old MathJax typesets before replacing content
+  const infoCard = document.getElementById('dist-info-card');
+  if(window.MathJax && MathJax.typesetClear) {
+    MathJax.typesetClear([infoCard]);
+  }
+
+  // Build props table — raw HTML so MathJax can process $ delimiters
+  const tbl = document.getElementById('prop-table');
+  tbl.innerHTML = d.props.map(r=>`<tr><td>${r.k}</td><td>${r.v}</td></tr>`).join('');
+
+  // Set formula HTML
+  document.getElementById('pdf-formula').innerHTML = d.pdfLatex;
+
+  // Typeset entire info card (table + formula)
+  if(window.MathJax && MathJax.typesetPromise) {
+    MathJax.typesetPromise([infoCard]).catch(e => console.warn('MathJax error:', e));
+  }
+}
+
+// ─── Render params ────────────────────────────────────────────
+function renderParams() {
+  const d = DISTS[currentDist];
+  const container = document.getElementById('params-container');
+  container.innerHTML = d.params.map(p => {
+    const val = paramVals[p.id] ?? p.def;
+    const isInt = p.step >= 1;
+    return `
+      <div class="param-group">
+        <div class="param-row">
+          <span class="param-label">${p.name}</span>
+          <span class="param-val" id="pv_${p.id}">${isInt?parseInt(val):val.toFixed(2)}</span>
+        </div>
+        <div class="param-desc">${p.desc}</div>
+        <input type="range" id="param_${p.id}" min="${p.min}" max="${p.max}" step="${p.step}" value="${val}"
+          oninput="onParam('${p.id}',this.value,'${p.step}')">
+      </div>`;
+  }).join('');
+}
+
+function onParam(id, val, step) {
+  const isInt = parseFloat(step) >= 1;
+  paramVals[id] = isInt ? parseInt(val) : parseFloat(val);
+  document.getElementById('pv_'+id).textContent = isInt ? parseInt(val) : parseFloat(val).toFixed(2);
+  updateAll();
+}
+
+// ─── Render calc inputs ───────────────────────────────────────
+function renderCalcInputs() {
+  const d = DISTS[currentDist];
+  const p = getParams();
+  document.getElementById('calc-inputs-area').innerHTML = d.calcInputs(p);
+}
+
+// ─── Calc mode ────────────────────────────────────────────────
+function setCalcMode(m) {
+  calcMode = m;
+  document.getElementById('mbtn-pdf').classList.toggle('active', m==='pdf');
+  document.getElementById('mbtn-cdf').classList.toggle('active', m==='cdf');
+}
+
+// ─── Do calc ─────────────────────────────────────────────────
+function doCalc() {
+  const d = DISTS[currentDist];
+  const p = getParams();
+  const cx = document.getElementById('cx');
+  if(!cx) return;
+  const x = parseFloat(cx.value);
+  if(isNaN(x)) return;
+  const {v, expr} = d.calcResult(x, p, calcMode);
+  const rd = document.getElementById('result-display');
+  rd.style.display = 'block';
+  document.getElementById('result-label').textContent = calcMode==='pdf'?'PDF f(x)':'CDF F(x)';
+  document.getElementById('result-value').textContent = isNaN(v)?'—':v.toFixed(6);
+  document.getElementById('result-expr').textContent = expr||'';
+  updateStats(p);
+}
+
+// ─── Update stats ─────────────────────────────────────────────
+function updateStats(p) {
+  const d = DISTS[currentDist];
+  const m = d.mean(p), v = d.variance(p);
+  document.getElementById('stat-mean').textContent = isNaN(m)?'—':m.toFixed(4);
+  document.getElementById('stat-var').textContent = isNaN(v)?'—':v.toFixed(4);
+  document.getElementById('stat-std').textContent = isNaN(v)?'—':Math.sqrt(v).toFixed(4);
+}
+
+// ─── Chart mode ───────────────────────────────────────────────
+function setChartMode(m) {
+  chartMode = m;
+  document.getElementById('chartbtn-pdf').classList.toggle('active', m==='pdf');
+  document.getElementById('chartbtn-cdf').classList.toggle('active', m==='cdf');
+  buildChart();
+}
+
+// ─── Build chart ──────────────────────────────────────────────
+function buildChart() {
+  const d = DISTS[currentDist];
+  const p = getParams();
+  const [xMin, xMax] = d.xRange(p);
+  const color = d.color;
+  let labels=[], pdfData=[], cdfData=[];
+
+  if(d.continuous) {
+    const steps = 250;
+    for(let i=0;i<=steps;i++) {
+      const x = xMin + (xMax-xMin)*i/steps;
+      labels.push(x.toFixed(3));
+      pdfData.push(d.pdf(x,p));
+      cdfData.push(d.cdf(x,p));
+    }
+  } else {
+    for(let x=Math.ceil(xMin);x<=Math.floor(xMax);x++) {
+      labels.push(x);
+      pdfData.push(d.pdf(x,p));
+      cdfData.push(d.cdf(x,p));
+    }
+  }
+
+  const chartData = chartMode==='pdf'?pdfData:cdfData;
+  const chartLabel = chartMode==='pdf'?'PDF f(x)':'CDF F(x)';
+  const ctx = document.getElementById('myChart').getContext('2d');
+  if(myChart) myChart.destroy();
+
+  const grad = ctx.createLinearGradient(0,0,0,240);
+  grad.addColorStop(0, color+'55');
+  grad.addColorStop(1, color+'05');
+
+  myChart = new Chart(ctx, {
+    type: d.continuous ? 'line' : 'bar',
+    data: { labels, datasets: [{
+      label: chartLabel, data: chartData,
+      backgroundColor: d.continuous ? grad : color+'bb',
+      borderColor: color, borderWidth: d.continuous?2:1,
+      fill: d.continuous, tension: 0.4, pointRadius: 0,
+    }]},
+    options: {
+      responsive:true, maintainAspectRatio:false, animation:{duration:300},
+      plugins: {
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'#1a1a2e',borderColor:color,borderWidth:1,
+          titleColor:'#e8eaf2',bodyColor:'#7878a0',
+          titleFont:{family:'Plus Jakarta Sans',size:11},
+          bodyFont:{family:'Fira Code',size:11},
+          callbacks:{label:ctx=>`${chartLabel}: ${ctx.parsed.y.toFixed(6)}`}
+        }
+      },
+      scales:{
+        x:{grid:{color:'rgba(0,0,0,.04)'},ticks:{color:'#7878a0',font:{size:10},maxTicksLimit:10}},
+        y:{grid:{color:'rgba(0,0,0,.04)'},ticks:{color:'#7878a0',font:{size:10},maxTicksLimit:6},beginAtZero:true}
+      }
+    }
+  });
+
+  buildTable(labels, pdfData, cdfData, d.continuous);
+}
+
+// ─── Build table ─────────────────────────────────────────────
+function buildTable(labels, pdfData, cdfData, continuous) {
+  const step = Math.max(1, Math.floor(labels.length/18));
+  let rows='';
+  for(let i=0;i<labels.length;i+=step) {
+    rows+=`<tr>
+      <td>${labels[i]}</td>
+      <td class="pdf-val">${pdfData[i].toFixed(6)}</td>
+      <td class="cdf-val">${cdfData[i].toFixed(6)}</td>
+    </tr>`;
+  }
+  document.getElementById('dist-table-body').innerHTML = rows;
+}
+
+// ─── Use case ─────────────────────────────────────────────────
+function renderUsecase() {
+  const uc = DISTS[currentDist].usecase;
+  document.getElementById('usecase-title').textContent = uc.title;
+  document.getElementById('usecase-scenario').textContent = uc.scenario;
+  document.getElementById('usecase-steps').innerHTML = uc.steps
+    .map((s,i)=>`<li data-step="${i+1}">${s}</li>`).join('');
+  document.getElementById('usecase-answer').innerHTML = `<span style="font-size:16px;">✅</span><span>${uc.answer.replace('✅ ','')}</span>`;
+}
+
+// ─── Switch dist ─────────────────────────────────────────────
+document.querySelectorAll('.dtab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.dtab').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    currentDist = btn.dataset.dist;
+    initParams(currentDist);
+    renderInfo();
+    renderParams();
+    renderCalcInputs();
+    renderUsecase();
+    updateStats(getParams());
+    buildChart();
+    document.getElementById('result-display').style.display='none';
+  });
+});
+
+// ─── Update all ───────────────────────────────────────────────
+function updateAll() {
+  renderCalcInputs();
+  buildChart();
+  updateStats(getParams());
+}
+
+// ─── Init ─────────────────────────────────────────────────────
+function init() {
+  initParams(currentDist);
+  renderInfo();
+  renderParams();
+  renderCalcInputs();
+  renderUsecase();
+  updateStats(getParams());
+  setTimeout(buildChart, 200);
+}
+
+// Wait for MathJax to be ready, then init
+window.addEventListener('load', () => {
+  if(window.MathJax) {
+    MathJax.startup.promise.then(() => {
+      setTimeout(init, 100);
+    }).catch(() => setTimeout(init, 300));
+  } else {
+    setTimeout(init, 500);
+  }
+});
+window.addEventListener('resize', () => { if(myChart) myChart.resize(); });
+</script>
+</body>
+</html>
